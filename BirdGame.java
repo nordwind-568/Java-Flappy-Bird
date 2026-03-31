@@ -70,23 +70,23 @@ public class BirdGame extends JPanel {
     public void action() { //动态绘制
         this.addMouseListener(new BirdMouseListener()); //给面板对象添加鼠标监听器
         while (true) {
-            ground.step(); //调用地面运动的方法
-            bird.fly(); //实现让小鸟飞
             switch (state) {
                 case START:
-                    ground.step(); //调用地面运动的方法
-                    bird.fly(); //实现让小鸟飞
+                    ground.step(); // 仅在开始状态地面移动
+                    bird.fly();    // 小鸟原地上下浮动
                     break;
                 case RUNNING:
+                    ground.step();
+                    bird.fly();
+                    bird.yChange(); // 重力下落生效
+
+                    // 1. 检测是否落地
                     if (isHitGround()) {
                         state = GAMEOVER;
                         break;
                     }
-                    ground.step(); //调用地面运动的方法
-                    bird.fly(); //实现让小鸟飞
-                    bird.yChange();
-                    // columns[0].step();
-                    // columns[1].step();
+
+                    // 2. 检测柱子碰撞与得分
                     for (int i = 0; i < columns.length; i++) {
                         Column column = columns[i];
                         column.step();
@@ -100,19 +100,12 @@ public class BirdGame extends JPanel {
                     }
                     break;
                 case GAMEOVER:
-                    state = START;
-                    bird = new Bird(); // 重新生成一只满血小鸟
-                    Column.count = 0;  // 【关键】重置管道生成计数器
-                    columns[0] = new Column(); // 重新生成第一根管道
-                    columns[1] = new Column();
-                    bird.x = 120; //初始化小鸟的x
-                    bird.y = 220; //初始化小鸟的y
-                    score = 0;
+                    // 游戏结束，画面完全静止，什么都不做，等待鼠标点击
                     break;
             }
-            repaint(); // 刷新
+            repaint(); // 刷新画面
             try {
-                Thread.sleep(100/6);
+                Thread.sleep(1000 / 60); // 约16ms一帧，保证60帧的平滑度
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
@@ -144,21 +137,21 @@ public class BirdGame extends JPanel {
         public void mousePressed(MouseEvent e) {
             super.mousePressed(e);
             switch (state) {
-                case START: //游戏开始状态
-                    state = RUNNING; //鼠标点击，游戏进入运行状态
+                case START: // 在开始界面点击
+                    state = RUNNING; // 进入运行状态
+                    bird.up();       // 给小鸟一个向上的初速度
                     break;
-                case RUNNING: //游戏运行状态
-                    bird.up(); //在运行状态里给小鸟一个初始上抛速度
+                case RUNNING: // 在运行中点击
+                    bird.up();       // 小鸟向上飞
                     break;
-                case GAMEOVER: //游戏结束状态
-                    state = START; //鼠标点击，游戏进入开始状态
-                    bird.x = 120;
-                    bird.y = 220;
-                    bird.speed = 0;
+                case GAMEOVER: // 在结束画面点击
+                    // 玩家点击后，彻底重置游戏元素
+                    bird = new Bird();
                     Column.count = 0;
                     columns[0] = new Column();
                     columns[1] = new Column();
-                    score = 0; //分数初始化
+                    score = 0;
+                    state = START;   // 切回开始界面
                     break;
             }
         }
